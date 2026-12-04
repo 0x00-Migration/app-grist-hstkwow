@@ -1,11 +1,12 @@
 {
-  "name": "my-app",
+  "name": "grist",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "acdev dev",
-    "build": "acdev build",
-    "check": "acdev check"
+    "dev": "bash scripts/dev.sh",
+    "build": "bash scripts/stage-runtime.sh && acdev build",
+    "check": "bash scripts/stage-runtime.sh && acdev check",
+    "test": "bun test"
   },
   "devDependencies": {
     "@acde/api": "file:./.acde-sdk"

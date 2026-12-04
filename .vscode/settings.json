@@ -1,0 +1,10 @@
+{
+  "npm.exclude": [
+    "**/.acde{,/**}",
+    "**/.acde.*{,/**}",
+    "**/runtime{,/**}",
+    "**/grist-stage.*{,/**}",
+    "**/.acde-sdk{,/**}",
+    "**/.grist-dev{,/**}"
+  ]
+}
