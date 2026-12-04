@@ -24,25 +24,272 @@ currentWindow.on("request", request => {
 });
 
 // ---------------------------------------------------------------------------
-// Accessible live status banner (replaces alert() for status updates)
+// Unified stylesheet matching Grist's emerald & slate visual language
+// ---------------------------------------------------------------------------
+const dopameCss = `
+.dp-launcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.dp-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(22, 179, 120, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  color: #0f172a;
+  font-weight: 500;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.dp-fab:hover {
+  border-color: #16b378;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(22, 179, 120, 0.18), 0 2px 4px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+.dp-fab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16b378;
+  flex-shrink: 0;
+}
+.dp-menu {
+  position: absolute;
+  right: 0;
+  bottom: 44px;
+  width: 248px;
+  padding: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dp-menu[hidden] { display: none; }
+.dp-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+.dp-menu-item:hover { background: #f0fdf4; }
+.dp-menu-item[hidden] { display: none; }
+.dp-menu-title { font-size: 13px; font-weight: 600; color: #0f172a; }
+.dp-menu-desc { font-size: 11.5px; color: #64748b; margin-top: 1px; }
+.dp-menu-sep { height: 1px; background: #e2e8f0; margin: 4px 6px; }
+.dp-menu-sep[hidden] { display: none; }
+
+.dp-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 58px;
+  z-index: 1201;
+  max-width: 340px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  color: #ffffff;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+}
+.dp-toast[hidden] { display: none; }
+
+dialog.dp-dialog {
+  width: min(680px, 92vw);
+  max-height: 82vh;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+dialog.dp-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+}
+.dp-dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.dp-dlg-head h2 { margin: 0; font-size: 15.5px; font-weight: 600; color: #0f172a; }
+.dp-dlg-body {
+  padding: 18px 20px;
+  max-height: calc(82vh - 108px);
+  overflow: auto;
+}
+.dp-dlg-foot {
+  padding: 10px 20px;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  font-size: 12.5px;
+  color: #0f766e;
+  min-height: 20px;
+}
+.dp-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+}
+.dp-input, .dp-select, .dp-textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  box-sizing: border-box;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.dp-input:focus, .dp-select:focus, .dp-textarea:focus {
+  outline: none;
+  border-color: #16b378;
+  box-shadow: 0 0 0 3px rgba(22, 179, 120, 0.16);
+}
+.dp-textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; resize: vertical; }
+.dp-row { display: flex; gap: 8px; align-items: center; }
+.dp-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font: 500 13px/1.2 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+.dp-btn:hover { background: #f1f5f9; }
+.dp-btn-primary {
+  border-color: #16b378;
+  background: #16b378;
+  color: #ffffff;
+}
+.dp-btn-primary:hover { background: #129664; border-color: #129664; }
+.dp-btn-soft {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+.dp-btn-soft:hover { background: #e0f2fe; }
+.dp-btn-danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.dp-btn-danger:hover { background: #fee2e2; }
+.dp-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.dp-pre {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin: 12px 0;
+  font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #0f172a;
+  overflow-x: auto;
+}
+.dp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.dp-table th {
+  text-align: left;
+  padding: 7px 8px;
+  background: #f8fafc;
+  border-bottom: 1px solid #cbd5e1;
+  color: #334155;
+  font-weight: 600;
+}
+.dp-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+}
+.dp-table tr:hover td { background: #f8fafc; }
+.dp-section-title {
+  margin: 14px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.dp-muted { color: #64748b; font-size: 12px; }
+`;
+
+function ensureStyles() {
+  if (!document.head || document.getElementById("dopame-grist-styles")) return;
+  const style = document.createElement("style");
+  style.id = "dopame-grist-styles";
+  style.textContent = dopameCss;
+  document.head.append(style);
+}
+
+// ---------------------------------------------------------------------------
+// Accessible live status toast
 // ---------------------------------------------------------------------------
 let statusEl;
 let statusTimer;
 function announce(message, isError = false) {
   if (!statusEl) return;
   statusEl.textContent = message;
-  statusEl.style.background = isError ? "#991b1b" : "#14532d";
+  statusEl.style.background = isError ? "#b91c1c" : "#0f766e";
   statusEl.hidden = false;
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => {
     if (statusEl) statusEl.hidden = true;
-  }, isError ? 8000 : 4500);
+  }, isError ? 8000 : 4000);
 }
 
 // ---------------------------------------------------------------------------
 // Accessibility enhancer for Dopame AI Operator ("总管能操作")
-// Ensures Grist's div-based icon buttons and controls expose semantic roles
-// and readable aria-labels.
 // ---------------------------------------------------------------------------
 const a11ySelectors = [
   [".test-undo", "Undo"],
@@ -120,7 +367,7 @@ async function saveTextFile(suggestedName, content, mime, description, ext) {
 }
 
 // ---------------------------------------------------------------------------
-// Grist REST API helpers for the active document
+// Grist REST API helpers
 // ---------------------------------------------------------------------------
 function getCurrentDocId() {
   return extractDocIdFromUrl(location.pathname, globalThis.gristConfig);
@@ -160,46 +407,13 @@ async function fetchDocSchema(docId) {
 }
 
 // ---------------------------------------------------------------------------
-// Semantic modal builder for Dopame tools
+// Semantic modal builder
 // ---------------------------------------------------------------------------
-function createDialog(title) {
-  const existing = document.getElementById("dopame-grist-dialog");
-  if (existing) existing.remove();
-  const dialog = document.createElement("dialog");
-  dialog.id = "dopame-grist-dialog";
-  dialog.setAttribute("aria-label", title);
-  dialog.style.cssText =
-    "max-width:680px;width:92vw;max-height:82vh;overflow:auto;border:1px solid #cbd5e1;border-radius:10px;padding:16px 20px;font:14px/1.5 system-ui,sans-serif;color:#0f172a;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.25)";
-
-  const header = document.createElement("div");
-  header.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px";
-  const h2 = document.createElement("h2");
-  h2.textContent = title;
-  h2.style.cssText = "margin:0;font-size:16px;font-weight:600";
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.textContent = "Close";
-  closeBtn.style.cssText = "padding:4px 10px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;cursor:pointer";
-  closeBtn.addEventListener("click", () => dialog.close());
-  header.append(h2, closeBtn);
-
-  const body = document.createElement("div");
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
-  status.style.cssText = "margin:10px 0 0;font-size:13px;color:#0f766e;min-height:18px";
-
-  dialog.append(header, body, status);
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
-  return { dialog, body, status };
-}
-
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
-    if (k === "style") node.style.cssText = v;
+    if (k === "class") node.className = String(v);
+    else if (k === "style") node.style.cssText = String(v);
     else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
     else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
   }
@@ -207,6 +421,26 @@ function el(tag, props = {}, ...children) {
     if (child !== undefined && child !== null) node.append(child);
   }
   return node;
+}
+
+function createDialog(title) {
+  ensureStyles();
+  const existing = document.getElementById("dopame-grist-dialog");
+  if (existing) existing.remove();
+  const dialog = el("dialog", { id: "dopame-grist-dialog", class: "dp-dialog", "aria-label": title });
+  const closeBtn = el("button", { type: "button", class: "dp-btn", onClick: () => dialog.close() }, "Close");
+  const head = el("div", { class: "dp-dlg-head" }, el("h2", {}, title), closeBtn);
+  const body = el("div", { class: "dp-dlg-body" });
+  const status = el("div", { class: "dp-dlg-foot", role: "status", "aria-live": "polite" });
+
+  dialog.append(head, body, status);
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  return { dialog, body, status };
 }
 
 // ---------------------------------------------------------------------------
@@ -223,18 +457,15 @@ async function openSnapshotsDialog() {
   const noteInput = el("input", {
     type: "text",
     id: "dopame-snap-note",
+    class: "dp-input",
     placeholder: "Snapshot note (e.g. Before bulk edit)",
-    style: "flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px",
   });
-  const createBtn = el("button", {
-    type: "button",
-    style: "padding:6px 12px;border:1px solid #0f766e;border-radius:6px;background:#0f766e;color:#fff;cursor:pointer",
-  }, "Create Snapshot");
+  const createBtn = el("button", { type: "button", class: "dp-btn dp-btn-primary" }, "Create Snapshot");
   const listContainer = el("div", { style: "margin-top:14px;display:flex;flex-direction:column;gap:8px" });
 
   body.append(
-    el("label", { for: "dopame-snap-note", style: "display:block;font-weight:500;margin-bottom:4px" }, "Snapshot note"),
-    el("div", { style: "display:flex;gap:8px" }, noteInput, createBtn),
+    el("label", { for: "dopame-snap-note", class: "dp-label" }, "Snapshot note"),
+    el("div", { class: "dp-row" }, noteInput, createBtn),
     listContainer,
   );
 
@@ -244,14 +475,14 @@ async function openSnapshotsDialog() {
     const snapshots = data?.snapshots ?? [];
     listContainer.replaceChildren();
     if (snapshots.length === 0) {
-      listContainer.append(el("p", { style: "color:#64748b;margin:8px 0" }, "No local snapshots yet."));
+      listContainer.append(el("p", { class: "dp-muted", style: "margin:8px 0" }, "No local snapshots yet."));
       status.textContent = "Ready.";
       return;
     }
     for (const snap of snapshots) {
       const restoreBtn = el("button", {
         type: "button",
-        style: "padding:4px 8px;border:1px solid #0284c7;border-radius:5px;background:#e0f2fe;color:#0369a1;cursor:pointer",
+        class: "dp-btn dp-btn-soft",
         onClick: async () => {
           status.textContent = "Restoring snapshot as a new document...";
           try {
@@ -274,7 +505,7 @@ async function openSnapshotsDialog() {
 
       const deleteBtn = el("button", {
         type: "button",
-        style: "padding:4px 8px;border:1px solid #dc2626;border-radius:5px;background:#fee2e2;color:#b91c1c;cursor:pointer",
+        class: "dp-btn dp-btn-danger",
         onClick: async () => {
           status.textContent = "Deleting snapshot...";
           await apiJson(
@@ -288,14 +519,12 @@ async function openSnapshotsDialog() {
 
       const kb = Math.max(1, Math.round(snap.sizeBytes / 1024));
       listContainer.append(
-        el("div", {
-          style: "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px",
-        },
+        el("div", { class: "dp-card" },
           el("div", {},
             el("div", { style: "font-weight:600" }, snap.note),
-            el("div", { style: "font-size:12px;color:#64748b" }, `${snap.createdAt} · ${kb} KB`),
+            el("div", { class: "dp-muted" }, `${snap.createdAt} · ${kb} KB`),
           ),
-          el("div", { style: "display:flex;gap:6px" }, restoreBtn, deleteBtn),
+          el("div", { class: "dp-row" }, restoreBtn, deleteBtn),
         ),
       );
     }
@@ -346,10 +575,10 @@ async function openFormulaDialog() {
     return;
   }
 
-  const tableSelect = el("select", { id: "dopame-f-table", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px" });
+  const tableSelect = el("select", { id: "dopame-f-table", class: "dp-select" });
   for (const t of tables) tableSelect.append(el("option", { value: t.id }, t.id));
 
-  const templateSelect = el("select", { id: "dopame-f-tpl", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px" },
+  const templateSelect = el("select", { id: "dopame-f-tpl", class: "dp-select" },
     el("option", { value: "multiply" }, "Multiply ($A * $B)"),
     el("option", { value: "add" }, "Add ($A + $B)"),
     el("option", { value: "subtract" }, "Subtract ($A - $B)"),
@@ -359,12 +588,12 @@ async function openFormulaDialog() {
     el("option", { value: "threshold" }, "Threshold Flag ('High' if $A >= limit else 'Normal')"),
   );
 
-  const colASelect = el("select", { id: "dopame-f-cola", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px" });
-  const colBSelect = el("select", { id: "dopame-f-colb", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px" });
-  const paramInput = el("input", { id: "dopame-f-param", type: "text", placeholder: "Optional rate / separator / threshold", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" });
-  const labelInput = el("input", { id: "dopame-f-label", type: "text", value: "Calculated", style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" });
-  const previewPre = el("pre", { style: "background:#f1f5f9;padding:8px;border-radius:6px;margin:8px 0;font-size:13px" });
-  const auditBox = el("div", { style: "margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px" });
+  const colASelect = el("select", { id: "dopame-f-cola", class: "dp-select" });
+  const colBSelect = el("select", { id: "dopame-f-colb", class: "dp-select" });
+  const paramInput = el("input", { id: "dopame-f-param", class: "dp-input", type: "text", placeholder: "Optional rate / separator / threshold" });
+  const labelInput = el("input", { id: "dopame-f-label", class: "dp-input", type: "text", value: "Calculated" });
+  const previewPre = el("pre", { class: "dp-pre" });
+  const auditBox = el("div");
 
   function currentTable() {
     return tables.find(t => t.id === tableSelect.value) ?? tables[0];
@@ -395,21 +624,21 @@ async function openFormulaDialog() {
 
   function renderAudit(t) {
     const formulaCols = t.columns.filter(c => c.isFormula && c.formula);
-    auditBox.replaceChildren(el("h3", { style: "margin:0 0 6px;font-size:14px" }, `Existing Formulas in ${t.id} (${formulaCols.length})`));
+    auditBox.replaceChildren(el("h3", { class: "dp-section-title" }, `Existing Formulas in ${t.id} (${formulaCols.length})`));
     if (formulaCols.length === 0) {
-      auditBox.append(el("p", { style: "color:#64748b;margin:0" }, "No formula columns in this table yet."));
+      auditBox.append(el("p", { class: "dp-muted", style: "margin:0" }, "No formula columns in this table yet."));
       return;
     }
     const ul = el("ul", { style: "margin:0;padding-left:18px" });
     for (const c of formulaCols) {
-      ul.append(el("li", {}, `${c.label} ($${c.id}): ${c.formula}`));
+      ul.append(el("li", { style: "margin:4px 0" }, `${c.label} ($${c.id}): ${c.formula}`));
     }
     auditBox.append(ul);
   }
 
   const addBtn = el("button", {
     type: "button",
-    style: "padding:7px 14px;border:1px solid #0f766e;border-radius:6px;background:#0f766e;color:#fff;cursor:pointer",
+    class: "dp-btn dp-btn-primary",
     onClick: async () => {
       try {
         const built = buildFormulaFromTemplate(templateSelect.value, {
@@ -447,13 +676,13 @@ async function openFormulaDialog() {
   paramInput.addEventListener("input", updatePreview);
 
   body.append(
-    el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:10px" },
-      el("div", {}, el("label", { for: "dopame-f-table" }, "Table"), tableSelect),
-      el("div", {}, el("label", { for: "dopame-f-tpl" }, "Formula template"), templateSelect),
-      el("div", {}, el("label", { for: "dopame-f-cola" }, "Column A"), colASelect),
-      el("div", {}, el("label", { for: "dopame-f-colb" }, "Column B"), colBSelect),
-      el("div", {}, el("label", { for: "dopame-f-param" }, "Parameter (optional)"), paramInput),
-      el("div", {}, el("label", { for: "dopame-f-label" }, "New column name"), labelInput),
+    el("div", { class: "dp-grid2" },
+      el("div", {}, el("label", { for: "dopame-f-table", class: "dp-label" }, "Table"), tableSelect),
+      el("div", {}, el("label", { for: "dopame-f-tpl", class: "dp-label" }, "Formula template"), templateSelect),
+      el("div", {}, el("label", { for: "dopame-f-cola", class: "dp-label" }, "Column A"), colASelect),
+      el("div", {}, el("label", { for: "dopame-f-colb", class: "dp-label" }, "Column B"), colBSelect),
+      el("div", {}, el("label", { for: "dopame-f-param", class: "dp-label" }, "Parameter (optional)"), paramInput),
+      el("div", {}, el("label", { for: "dopame-f-label", class: "dp-label" }, "New column name"), labelInput),
     ),
     previewPre,
     addBtn,
@@ -487,13 +716,13 @@ async function openQualityDialog() {
     return;
   }
 
-  const tableSelect = el("select", { id: "dopame-q-table", style: "flex:1;padding:6px;border:1px solid #cbd5e1;border-radius:6px" });
+  const tableSelect = el("select", { id: "dopame-q-table", class: "dp-select" });
   for (const t of tables) tableSelect.append(el("option", { value: t.id }, t.id));
 
   let latestMarkdown = "";
   const exportBtn = el("button", {
     type: "button",
-    style: "padding:6px 12px;border:1px solid #0284c7;border-radius:6px;background:#e0f2fe;color:#0369a1;cursor:pointer",
+    class: "dp-btn dp-btn-soft",
     onClick: async () => {
       if (!latestMarkdown) return;
       await saveTextFile(
@@ -507,7 +736,7 @@ async function openQualityDialog() {
     },
   }, "Export Markdown Report");
 
-  const resultBox = el("div", { style: "margin-top:12px" });
+  const resultBox = el("div", { style: "margin-top:14px" });
 
   async function runProfile() {
     const t = tables.find(item => item.id === tableSelect.value) ?? tables[0];
@@ -518,13 +747,10 @@ async function openQualityDialog() {
     const profile = profileTable(t.id, t.columns, recData?.records ?? []);
     latestMarkdown = profileToMarkdown(profile);
 
-    const tableEl = el("table", { style: "width:100%;border-collapse:collapse;font-size:12px;margin-top:8px" });
-    tableEl.append(
+    const tableEl = el("table", { class: "dp-table" },
       el("thead", {},
-        el("tr", { style: "background:#f1f5f9;text-align:left" },
-          ...["Column", "Type", "Empty", "Missing %", "Unique", "Dup", "Errors", "Numeric Stats"].map(h =>
-            el("th", { style: "padding:6px;border:1px solid #e2e8f0" }, h),
-          ),
+        el("tr", {},
+          ...["Column", "Type", "Empty", "Missing", "Unique", "Dup", "Errors", "Numeric Stats"].map(h => el("th", {}, h)),
         ),
       ),
     );
@@ -534,14 +760,14 @@ async function openQualityDialog() {
       tbody.append(
         el("tr", {},
           ...[c.label, c.type, String(c.emptyCount), `${c.missingRate}%`, String(c.uniqueCount), String(c.duplicateCount), String(c.errorCount), stats].map(cell =>
-            el("td", { style: "padding:6px;border:1px solid #e2e8f0" }, cell),
+            el("td", {}, cell),
           ),
         ),
       );
     }
     tableEl.append(tbody);
     resultBox.replaceChildren(
-      el("p", { style: "margin:0;font-weight:600" }, `Table "${profile.tableName}": ${profile.totalRows} row(s), ${profile.columns.length} column(s)`),
+      el("p", { style: "margin:0;font-weight:600" }, `Table "${profile.tableName}" · ${profile.totalRows} row(s), ${profile.columns.length} column(s)`),
       tableEl,
     );
     status.textContent = `Profiled ${profile.totalRows} row(s).`;
@@ -549,8 +775,8 @@ async function openQualityDialog() {
 
   tableSelect.addEventListener("change", () => { void runProfile().catch(e => { status.textContent = e.message; }); });
   body.append(
-    el("label", { for: "dopame-q-table", style: "display:block;font-weight:500;margin-bottom:4px" }, "Select table to profile"),
-    el("div", { style: "display:flex;gap:8px" }, tableSelect, exportBtn),
+    el("label", { for: "dopame-q-table", class: "dp-label" }, "Select table to profile"),
+    el("div", { class: "dp-row" }, tableSelect, exportBtn),
     resultBox,
   );
   await runProfile().catch(error => { status.textContent = error.message; });
@@ -576,12 +802,12 @@ async function openJsonMarkdownDialog() {
     return;
   }
 
-  const exportSelect = el("select", { id: "dopame-io-table", style: "flex:1;padding:6px;border:1px solid #cbd5e1;border-radius:6px" });
+  const exportSelect = el("select", { id: "dopame-io-table", class: "dp-select" });
   for (const t of tables) exportSelect.append(el("option", { value: t.id }, t.id));
 
   const exportMdBtn = el("button", {
     type: "button",
-    style: "padding:6px 10px;border:1px solid #0284c7;border-radius:6px;background:#e0f2fe;color:#0369a1;cursor:pointer",
+    class: "dp-btn dp-btn-soft",
     onClick: async () => {
       try {
         const t = tables.find(item => item.id === exportSelect.value);
@@ -601,7 +827,7 @@ async function openJsonMarkdownDialog() {
 
   const exportJsonBtn = el("button", {
     type: "button",
-    style: "padding:6px 10px;border:1px solid #0f766e;border-radius:6px;background:#ccfbf1;color:#115e59;cursor:pointer",
+    class: "dp-btn",
     onClick: async () => {
       try {
         const t = tables.find(item => item.id === exportSelect.value);
@@ -619,21 +845,16 @@ async function openJsonMarkdownDialog() {
     },
   }, "Export JSON");
 
-  const tableNameInput = el("input", {
-    id: "dopame-io-name",
-    type: "text",
-    value: "ImportedJson",
-    style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box",
-  });
+  const tableNameInput = el("input", { id: "dopame-io-name", class: "dp-input", type: "text", value: "ImportedJson" });
   const jsonTextarea = el("textarea", {
     id: "dopame-io-json",
+    class: "dp-textarea",
     rows: "6",
     placeholder: '[{"Item":"Apple","Price":12.5,"Qty":4},{"Item":"Book","Price":30,"Qty":2}]',
-    style: "width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-family:monospace;box-sizing:border-box",
   });
   const importBtn = el("button", {
     type: "button",
-    style: "padding:7px 14px;border:1px solid #0f766e;border-radius:6px;background:#0f766e;color:#fff;cursor:pointer",
+    class: "dp-btn dp-btn-primary",
     onClick: async () => {
       try {
         const parsed = parseJsonTable(jsonTextarea.value, tableNameInput.value);
@@ -665,69 +886,94 @@ async function openJsonMarkdownDialog() {
   }, "Import JSON as New Table");
 
   body.append(
-    el("h3", { style: "margin:0 0 6px;font-size:14px" }, "Export Table"),
-    el("div", { style: "display:flex;gap:8px;margin-bottom:14px" }, exportSelect, exportMdBtn, exportJsonBtn),
-    el("h3", { style: "margin:0 0 6px;font-size:14px;border-top:1px solid #e2e8f0;padding-top:12px" }, "Import JSON Array as New Table"),
-    el("label", { for: "dopame-io-name", style: "display:block;margin-bottom:4px" }, "New table name"),
+    el("label", { for: "dopame-io-table", class: "dp-label" }, "Export existing table"),
+    el("div", { class: "dp-row" }, exportSelect, exportMdBtn, exportJsonBtn),
+    el("h3", { class: "dp-section-title" }, "Import JSON Array as New Table"),
+    el("label", { for: "dopame-io-name", class: "dp-label" }, "New table name"),
     tableNameInput,
-    el("label", { for: "dopame-io-json", style: "display:block;margin:8px 0 4px" }, "JSON array of objects"),
+    el("label", { for: "dopame-io-json", class: "dp-label", style: "margin-top:10px" }, "JSON array of objects"),
     jsonTextarea,
-    el("div", { style: "margin-top:8px" }, importBtn),
+    el("div", { style: "margin-top:10px" }, importBtn),
   );
   status.textContent = "Ready.";
 }
 
 // ---------------------------------------------------------------------------
-// Mount Dopame toolbar, status bar, and accessibility observer
+// Mount compact collapsible Dopame Tools capsule & accessibility observer
 // ---------------------------------------------------------------------------
 if (!inStartupPage) {
-  const nav = el("nav", {
-    "aria-label": "Dopame Grist Tools",
-    style: "position:fixed;right:1rem;bottom:1rem;z-index:1000;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center",
-  });
-
-  const btnStyle =
-    "padding:.38rem .68rem;border:1px solid #94a3b8;border-radius:.35rem;background:#fff;color:#0f172a;font:12px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.1)";
-
-  const newWinBtn = el("button", {
+  const launcher = el("nav", { class: "dp-launcher", "aria-label": "Dopame Grist Tools" });
+  const menu = el("div", { id: "dopame-tools-menu", class: "dp-menu", hidden: "" });
+  const fab = el("button", {
     type: "button",
-    style: btnStyle,
-    onClick: async () => {
-      const path = location.pathname + location.search + location.hash;
-      try {
-        announce("Opening in new window...");
-        await open(appId, { kind: "open-grist", path }, { newWindow: true });
-      } catch (error) {
-        announce(error instanceof Error ? error.message : String(error), true);
-      }
+    class: "dp-fab",
+    "aria-expanded": "false",
+    "aria-controls": "dopame-tools-menu",
+  }, el("span", { class: "dp-fab-dot", "aria-hidden": "true" }), "Tools");
+
+  function setMenuOpen(openState) {
+    menu.hidden = !openState;
+    fab.setAttribute("aria-expanded", String(openState));
+  }
+
+  function makeMenuItem(title, desc, onClick) {
+    return el("button", {
+      type: "button",
+      class: "dp-menu-item",
+      onClick: () => {
+        setMenuOpen(false);
+        onClick();
+      },
     },
-  }, "Open in New Window");
+      el("span", { class: "dp-menu-title" }, title),
+      el("span", { class: "dp-menu-desc" }, desc),
+    );
+  }
 
-  const snapBtn = el("button", { type: "button", style: btnStyle, onClick: () => void openSnapshotsDialog() }, "Snapshots");
-  const formulaBtn = el("button", { type: "button", style: btnStyle, onClick: () => void openFormulaDialog() }, "Formula Assistant");
-  const qualityBtn = el("button", { type: "button", style: btnStyle, onClick: () => void openQualityDialog() }, "Data Quality");
-  const ioBtn = el("button", { type: "button", style: btnStyle, onClick: () => void openJsonMarkdownDialog() }, "JSON / Markdown");
-
-  nav.append(snapBtn, formulaBtn, qualityBtn, ioBtn, newWinBtn);
-
-  statusEl = el("div", {
-    role: "status",
-    "aria-live": "polite",
-    hidden: "",
-    style: "position:fixed;right:1rem;bottom:3.6rem;z-index:1001;padding:.45rem .8rem;border-radius:.4rem;color:#fff;font:13px/1.3 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.2)",
+  const snapItem = makeMenuItem("Snapshots", "Backup & restore local .grist checkpoints", () => void openSnapshotsDialog());
+  const formulaItem = makeMenuItem("Formula Assistant", "Generate Python formulas & audit columns", () => void openFormulaDialog());
+  const qualityItem = makeMenuItem("Data Quality", "Profile missing values, duplicates & stats", () => void openQualityDialog());
+  const ioItem = makeMenuItem("JSON / Markdown", "Import JSON arrays & export MD / JSON", () => void openJsonMarkdownDialog());
+  const sep = el("div", { class: "dp-menu-sep" });
+  const newWinItem = makeMenuItem("Open in New Window", "Open this page side-by-side in sync", async () => {
+    const path = location.pathname + location.search + location.hash;
+    try {
+      announce("Opening in new window...");
+      await open(appId, { kind: "open-grist", path }, { newWindow: true });
+    } catch (error) {
+      announce(error instanceof Error ? error.message : String(error), true);
+    }
   });
+
+  menu.append(snapItem, formulaItem, qualityItem, ioItem, sep, newWinItem);
+  launcher.append(menu, fab);
+
+  fab.addEventListener("click", event => {
+    event.stopPropagation();
+    setMenuOpen(menu.hidden);
+  });
+  document.addEventListener("click", event => {
+    if (!menu.hidden && !launcher.contains(event.target)) setMenuOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !menu.hidden) setMenuOpen(false);
+  });
+
+  statusEl = el("div", { class: "dp-toast", role: "status", "aria-live": "polite", hidden: "" });
 
   let scheduled = false;
   function syncUi() {
     scheduled = false;
+    ensureStyles();
     if (document.body) {
-      if (!nav.isConnected) document.body.append(nav);
+      if (!launcher.isConnected) document.body.append(launcher);
       if (!statusEl.isConnected) document.body.append(statusEl);
       const inDoc = Boolean(getCurrentDocId());
-      snapBtn.hidden = !inDoc;
-      formulaBtn.hidden = !inDoc;
-      qualityBtn.hidden = !inDoc;
-      ioBtn.hidden = !inDoc;
+      snapItem.hidden = !inDoc;
+      formulaItem.hidden = !inDoc;
+      qualityItem.hidden = !inDoc;
+      ioItem.hidden = !inDoc;
+      sep.hidden = !inDoc;
       enhanceAccessibility(document);
     }
   }

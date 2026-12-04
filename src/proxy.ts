@@ -93,7 +93,7 @@ export function gristProxy(
           // The window must see the organization in its own location before
           // Grist starts its client router.
           return new Response(
-            '<!doctype html><meta charset="utf-8"><title>Grist</title><a href="/o/docs/">Open Grist</a>' + windowScript,
+            '<!doctype html><meta charset="utf-8"><title>Grist</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8fafc;color:#0f172a}.card{padding:24px 32px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 10px 30px rgba(15,23,42,.06);text-align:center}.dot{width:10px;height:10px;border-radius:50%;background:#16b378;margin:0 auto 12px}a{color:#129664;text-decoration:none;font-weight:600}</style><div class="card"><div class="dot"></div><div>Opening Grist…</div><p style="margin:8px 0 0"><a href="/o/docs/">Open Grist</a></p></div>' + windowScript,
             { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
           );
         }

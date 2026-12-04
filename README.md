@@ -66,9 +66,9 @@ instead of `alert()` / `confirm()` / `prompt()`.
 
 ## Dopame OS New Features
 
-When a Grist document is open, a semantic toolbar (`<nav aria-label="Dopame Grist Tools">`)
-appears at the bottom-right corner with four new features not available in standalone
-upstream Grist Core:
+When a Grist document is open, a compact **Tools** capsule (`<nav aria-label="Dopame Grist Tools">`)
+appears at the bottom-right corner. Clicking **Tools** opens a clean popover menu with
+**Open in New Window** plus four new features not available in standalone upstream Grist Core:
 
 ### 1. Local Document Snapshots & One-Click Restore (`Snapshots`)
 - **Purpose**: Standalone Grist Core disables document snapshots unless an external S3/MinIO

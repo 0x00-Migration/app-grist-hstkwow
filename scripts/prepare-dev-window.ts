@@ -39,8 +39,17 @@ await Promise.all([
 <html lang="en">
 <meta charset="utf-8">
 <title>Grist Development</title>
-<button type="button">Open Grist</button>
-<p role="status"></p>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, #0f172a, #1e293b); color: #f8fafc; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .card { padding: 24px 32px; border-radius: 16px; background: rgba(255,255,255,.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.14); text-align: center; }
+  button { padding: 9px 18px; border: 0; border-radius: 10px; background: #16b378; color: #fff; font: 600 14px/1.2 inherit; cursor: pointer; }
+  button:hover { background: #129664; }
+  p { margin: 10px 0 0; font-size: 12.5px; color: #cbd5e1; min-height: 18px; }
+</style>
+<div class="card">
+  <button type="button">Open Grist</button>
+  <p role="status"></p>
+</div>
 <script type="module" src="./desktop.mjs"></script>
 </html>
 `),
