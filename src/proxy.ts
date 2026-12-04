@@ -55,7 +55,12 @@ function rewritePageAssets(response: Response, pageUrl: URL) {
   return rewriter.transform(response);
 }
 
-export function gristProxy(getAddress: () => Promise<string>, publicOrigin: string, dataDir?: string) {
+export function gristProxy(
+  getAddress: () => Promise<string>,
+  publicOrigin: string,
+  dataDir?: string,
+  onUpstreamError?: () => void,
+) {
   const publicUrl = new URL(publicOrigin);
   let localSession: { address: string; cookie: Promise<string> } | undefined;
   async function getLocalSession(address: string) {
@@ -160,6 +165,7 @@ export function gristProxy(getAddress: () => Promise<string>, publicOrigin: stri
         const response = new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
         return html ? rewritePageAssets(response, new URL(publicOrigin + incoming.pathname + incoming.search)) : response;
       } catch (error) {
+        onUpstreamError?.();
         return new Response(error instanceof Error ? error.message : String(error), {
           status: 503,
           headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
@@ -177,7 +183,10 @@ export function gristProxy(getAddress: () => Promise<string>, publicOrigin: stri
           socket.data.pendingBytes = 0;
         };
         upstream.onmessage = event => socket.send(event.data);
-        upstream.onerror = () => socket.close(1011, "Grist connection failed");
+        upstream.onerror = () => {
+          onUpstreamError?.();
+          socket.close(1011, "Grist connection failed");
+        };
         upstream.onclose = event => {
           const code = event.code === 1000 || (event.code >= 3000 && event.code <= 4999) ? event.code : 1011;
           socket.close(code, event.reason);

@@ -1,4 +1,4 @@
-import { access, mkdir } from "node:fs/promises";
+import { access, mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { join } from "node:path";
 import { gristProxy } from "./proxy";
@@ -8,6 +8,51 @@ let startup: Promise<string> | undefined;
 let child: ReturnType<typeof Bun.spawn> | undefined;
 
 const dopameOrigin = "http://acde.local";
+
+async function isGristHealthy(address: string) {
+  const status = await fetch(`${address}/api/session/access/active`, { signal: AbortSignal.timeout(1000) })
+    .catch(() => undefined);
+  await status?.body?.cancel();
+  return Boolean(status?.ok);
+}
+
+async function readSharedGristAddress(data: string) {
+  const stateFile = join(data, "grist-runtime.json");
+  try {
+    const raw = await readFile(stateFile, "utf8");
+    const parsed = JSON.parse(raw) as { address?: unknown };
+    if (typeof parsed.address === "string" && parsed.address.startsWith("http://127.0.0.1:")) {
+      if (await isGristHealthy(parsed.address)) return parsed.address;
+    }
+  } catch {}
+  return undefined;
+}
+
+async function withStartLock<T>(data: string, fn: () => Promise<T>): Promise<T> {
+  await mkdir(data, { recursive: true });
+  const lockFile = join(data, "grist-start.lock");
+  const deadline = Date.now() + 45_000;
+  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  while (!handle) {
+    try {
+      handle = await open(lockFile, "wx");
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      if (code !== "EEXIST" || Date.now() >= deadline) {
+        // Stale lock recovery: if another backend crashed while holding the lock.
+        await rm(lockFile, { force: true }).catch(() => {});
+        if (Date.now() >= deadline) throw error;
+      }
+      await Bun.sleep(150);
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await handle.close().catch(() => {});
+    await rm(lockFile, { force: true }).catch(() => {});
+  }
+}
 
 // acdev virtualizes listen() in the Bun backend. Get a real loopback port
 // from the same standalone Node executable that will run Grist.
@@ -93,19 +138,32 @@ export async function startGrist(runtime: string, node: string, data: string, pu
 }
 
 export function serveDopame(start: () => Promise<string>, dataDir?: string) {
+  const getAddress = () => startup ??= start().catch(error => {
+    startup = undefined;
+    throw error;
+  });
   return Bun.serve({
     port: 3000,
     idleTimeout: 60,
-    ...gristProxy(() => startup ??= start().catch(error => {
-      startup = undefined;
-      throw error;
-    }), dopameOrigin, dataDir),
+    ...gristProxy(getAddress, dopameOrigin, dataDir, () => {
+      if (!child) startup = undefined;
+    }),
   });
 }
 
 export async function launchWindowGrist(runtime: string, node: string, data: string) {
-  const { address } = await startGrist(runtime, node, data, dopameOrigin);
-  return address;
+  const existing = await readSharedGristAddress(data);
+  if (existing) return existing;
+  return withStartLock(data, async () => {
+    const shared = await readSharedGristAddress(data);
+    if (shared) return shared;
+    const { address, processHandle } = await startGrist(runtime, node, data, dopameOrigin);
+    await writeFile(
+      join(data, "grist-runtime.json"),
+      JSON.stringify({ address, pid: processHandle.pid, startedAt: new Date().toISOString() }),
+    );
+    return address;
+  });
 }
 
 function stop() {
