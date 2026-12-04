@@ -94,6 +94,10 @@ describe("dopame-tools", () => {
       formula: '"High" if ($Total or 0) >= 500 else "Normal"',
       type: "Text",
     });
+    expect(buildFormulaFromTemplate("concat", { colA: "First", colB: "Last", param: " " })).toEqual({
+      formula: 'str($First or "") + " " + str($Last or "")',
+      type: "Text",
+    });
   });
 
   test("extractDocIdFromUrl handles Grist doc paths and excludes home routes", () => {

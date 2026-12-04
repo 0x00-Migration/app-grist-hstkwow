@@ -140,13 +140,28 @@ export function gristProxy(
         headers.set("x-forwarded-host", publicUrl.host);
         headers.set("x-forwarded-proto", publicUrl.protocol.slice(0, -1));
         headers.set("accept-encoding", "identity");
-        const upstream = await fetch(target, {
+        let upstream = await fetch(target, {
           method: request.method,
           headers,
           body: request.body,
           redirect: "manual",
           signal: request.signal,
         });
+        if (upstream.status === 404 && request.method === "GET") {
+          const imgMatch = incoming.pathname.match(/^\/o\/[^/]+(\/img\/.+)$/);
+          if (imgMatch) {
+            await upstream.body?.cancel();
+            const fallback = new URL(address);
+            fallback.pathname = `/v/unknown${imgMatch[1]}`;
+            fallback.search = incoming.search;
+            upstream = await fetch(fallback, {
+              method: "GET",
+              headers,
+              redirect: "manual",
+              signal: request.signal,
+            });
+          }
+        }
         const responseHeaders = withoutHopHeaders(upstream.headers);
         if (responseHeaders.has("content-encoding")) {
           responseHeaders.delete("content-encoding");
@@ -188,6 +203,7 @@ export function gristProxy(
           socket.close(1011, "Grist connection failed");
         };
         upstream.onclose = event => {
+          if (event.code !== 1000) onUpstreamError?.();
           const code = event.code === 1000 || (event.code >= 3000 && event.code <= 4999) ? event.code : 1011;
           socket.close(code, event.reason);
         };

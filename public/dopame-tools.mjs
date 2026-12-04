@@ -212,7 +212,7 @@ export function buildFormulaFromTemplate(templateId, { colA, colB, param }) {
     case "concat": {
       if (!colA || !colB) throw new Error("Select both Column A and Column B.");
       const sep = JSON.stringify(param ?? " - ");
-      return { formula: `f"{$${colA}}{${sep}}{$${colB}}"`, type: "Text" };
+      return { formula: `str($${colA} or "") + ${sep} + str($${colB} or "")`, type: "Text" };
     }
     case "threshold": {
       if (!colA) throw new Error("Select Column A.");
