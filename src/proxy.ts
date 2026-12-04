@@ -1,4 +1,5 @@
 import type { ServerWebSocket } from "bun";
+import { handleSnapshotRequest } from "./snapshots";
 
 type Frame = string | Buffer;
 type SocketData = {
@@ -54,7 +55,7 @@ function rewritePageAssets(response: Response, pageUrl: URL) {
   return rewriter.transform(response);
 }
 
-export function gristProxy(getAddress: () => Promise<string>, publicOrigin: string) {
+export function gristProxy(getAddress: () => Promise<string>, publicOrigin: string, dataDir?: string) {
   const publicUrl = new URL(publicOrigin);
   let localSession: { address: string; cookie: Promise<string> } | undefined;
   async function getLocalSession(address: string) {
@@ -96,6 +97,17 @@ export function gristProxy(getAddress: () => Promise<string>, publicOrigin: stri
         // on the private proxy so window navigations do not depend on redirects
         // or browser cookie storage.
         const localCookie = publicUrl.hostname === "acde.local" ? await getLocalSession(address) : undefined;
+        if (dataDir && incoming.pathname.startsWith("/_dopame/api/")) {
+          const handled = await handleSnapshotRequest({
+            request,
+            pathname: incoming.pathname,
+            dataDir,
+            upstreamOrigin: address,
+            publicHost: publicUrl.host,
+            cookie: localCookie ?? request.headers.get("cookie") ?? undefined,
+          });
+          if (handled) return handled;
+        }
         const windowRequest = publicUrl.hostname === "acde.local" && request.headers.has("acde-window");
         const target = new URL(address);
         target.pathname = incoming.pathname;

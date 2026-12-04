@@ -92,14 +92,14 @@ export async function startGrist(runtime: string, node: string, data: string, pu
   }
 }
 
-export function serveDopame(start: () => Promise<string>) {
+export function serveDopame(start: () => Promise<string>, dataDir?: string) {
   return Bun.serve({
     port: 3000,
     idleTimeout: 60,
     ...gristProxy(() => startup ??= start().catch(error => {
       startup = undefined;
       throw error;
-    }), dopameOrigin),
+    }), dopameOrigin, dataDir),
   });
 }
 
@@ -117,12 +117,12 @@ process.once("SIGINT", () => { stop(); process.exit(130); });
 process.once("exit", stop);
 
 if (import.meta.main) {
+  const data = process.env.ACDE_APP_DATA;
   serveDopame(async () => {
     if (process.platform !== "linux" || process.arch !== "x64") {
       throw new Error("此安装包的 Grist 后端需要 Linux x86-64。Mac 上请在项目目录运行 bun run dev。");
     }
-    const data = process.env.ACDE_APP_DATA;
     if (!data) throw new Error("Dopame did not provide ACDE_APP_DATA.");
     return launchWindowGrist(runtime, join(runtime, "bin/node"), data);
-  });
+  }, data);
 }

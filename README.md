@@ -54,4 +54,65 @@ through the file picker. The HTTP proxy served an XLSX download in an
 integration test. Run full acceptance on the Linux Dopame target with the
 packaged runtime.
 
+## Accessibility for Dopame AI Operator (总管能操作)
+
+`public/grist-window.mjs` continuously enhances Grist's DOM via a `MutationObserver`
+so that icon-only `<div>` controls (Undo, Redo, Share & Export, Add New, Add Column,
+Sort & Filter, Save/Revert View, Panel toggles, and any icon element with a `title`
+attribute) expose semantic `role="button"`, `tabindex="0"`, and readable `aria-label`
+names. All Dopame extension controls use native `<nav>`, `<button>`, `<dialog>`,
+`<label>`, `<select>`, `<input>`, and `role="status"` live status announcements
+instead of `alert()` / `confirm()` / `prompt()`.
+
+## Dopame OS New Features
+
+When a Grist document is open, a semantic toolbar (`<nav aria-label="Dopame Grist Tools">`)
+appears at the bottom-right corner with four new features not available in standalone
+upstream Grist Core:
+
+### 1. Local Document Snapshots & One-Click Restore (`Snapshots`)
+- **Purpose**: Standalone Grist Core disables document snapshots unless an external S3/MinIO
+  snapshot store is configured. This feature adds zero-config local `.grist` snapshots stored
+  under `ACDE_APP_DATA/dopame-snapshots/<docId>/` via the Bun backend (`/_dopame/api/docs/:docId/snapshots`),
+  allowing users to checkpoint work before risky edits and restore any snapshot as a new document.
+- **How to verify**:
+  1. Open any Grist document with data and click **Snapshots** in the bottom-right toolbar.
+  2. Enter a note (e.g. `Before bulk edit`) and click **Create Snapshot**; confirm the snapshot
+     appears in the list with timestamp and size.
+  3. Modify or delete rows in the document, reopen **Snapshots**, and click **Restore Copy** on
+     the saved snapshot.
+  4. Verify Grist imports the snapshot as a new document and opens it with the original data intact.
+
+### 2. Formula Assistant & Formula Audit (`Formula Assistant`)
+- **Purpose**: Helps users create Python formula columns without memorizing Grist syntax and
+  lists all existing formula columns in the active table for quick auditing.
+- **How to verify**:
+  1. Open a document containing numeric columns (e.g. `Price` and `Qty`) and click **Formula Assistant**.
+  2. Choose a table, select a template (e.g. `Multiply ($A * $B)`), pick Column A and Column B,
+     enter a new column name (e.g. `Subtotal`), and click **Add Formula Column**.
+  3. Confirm the new formula column appears in the table, calculates results automatically via
+     Pyodide, and is listed under **Existing Formulas**.
+
+### 3. Data Quality Profiler & Markdown Report (`Data Quality`)
+- **Purpose**: Profiles any table in the open document for missing values, missing percentage,
+  unique/duplicate counts, formula error cells, and numeric summary statistics (`min`, `max`, `avg`, `sum`),
+  with one-click Markdown report export.
+- **How to verify**:
+  1. Open a document with at least one table and click **Data Quality**.
+  2. Select a table and confirm the summary table shows row count, empty count, missing %,
+     duplicates, formula errors, and numeric statistics.
+  3. Click **Export Markdown Report** and verify the saved `.md` file contains the Markdown summary table.
+
+### 4. JSON Array Import & Markdown / JSON Table Export (`JSON / Markdown`)
+- **Purpose**: Upstream Grist imports CSV/XLSX and exports CSV/TSV/DSV/XLSX, but does not natively
+  import JSON arrays or export tables as GitHub-Flavored Markdown or JSON. This tool infers column
+  types (`Text`, `Numeric`, `Bool`) from a JSON array to create a new table, and exports any table
+  to `.md` or `.json`.
+- **How to verify**:
+  1. Open a document and click **JSON / Markdown**.
+  2. Paste a JSON array (e.g. `[{"Item":"Apple","Price":12.5,"Qty":4},{"Item":"Book","Price":30,"Qty":2}]`),
+     enter a table name, and click **Import JSON as New Table**; verify the new table and rows appear in Grist.
+  3. Select a table under **Export Table**, click **Export Markdown** or **Export JSON**, and verify
+     the saved `.md` (GFM table) or `.json` file matches the table data.
+
 Upstream notices are in [LICENSE.txt](LICENSE.txt) and [NOTICE.txt](NOTICE.txt).

@@ -23,10 +23,11 @@ await Promise.all([
   })),
   Bun.write(join(app, "dev-backend.ts"), `
     import { launchWindowGrist, serveDopame } from ${JSON.stringify(server)};
-    serveDopame(() => launchWindowGrist(${JSON.stringify(runtime)}, ${JSON.stringify(node)}, ${JSON.stringify(data)}));
+    serveDopame(() => launchWindowGrist(${JSON.stringify(runtime)}, ${JSON.stringify(node)}, ${JSON.stringify(data)}), ${JSON.stringify(data)});
   `),
   copyFile(join(project, "acde.config.schema.json"), join(app, "acde.config.schema.json")),
   copyFile(join(project, "public", "grist-window.mjs"), join(app, "public", "grist-window.mjs")),
+  copyFile(join(project, "public", "dopame-tools.mjs"), join(app, "public", "dopame-tools.mjs")),
   Bun.write(join(desktop, "package.json"), JSON.stringify({ ...packageManifest, name: "grist-development-desktop" })),
   Bun.write(join(desktop, "acde.config.jsonc"), JSON.stringify({
     type: "desktop",
